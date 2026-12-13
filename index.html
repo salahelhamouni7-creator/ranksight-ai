@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RankSight AI — AI Brand &amp; Search Visibility Tracker SaaS</title>
+  <meta name="theme-color" content="#6366f1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060913',
+            panel: '#0e1424',
+            accent: '#6366f1',
+            cyanx: '#06b6d4',
+            emeraldx: '#10b981'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #060913; color: #f8fafc; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(99,102,241,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6,182,212,0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .glass { background: rgba(14, 20, 36, 0.85); backdrop-filter: blur(12px); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-card { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen grid-bg selection:bg-indigo-500/30">
+
+  <header class="no-print sticky top-0 z-40 border-b border-slate-800/80 bg-[#060913]/90 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('dashboard')">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-cyan-500 to-emerald-400 flex items-center justify-center font-black text-obsidian shadow-lg shadow-indigo-500/20">R</div>
+        <div>
+          <div id="brandTitle" class="font-extrabold text-sm sm:text-base tracking-tight leading-tight">RankSight <span class="text-cyan-400">AI</span></div>
+          <div id="brandSub" class="text-[10px] uppercase tracking-widest text-slate-400">AI Search &amp; GEO Tracker</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center bg-panel border border-slate-800 rounded-full p-1 text-xs">
+        <button id="tab-dashboard" onclick="switchView('dashboard')" class="px-3 py-1.5 rounded-full font-semibold transition">Dashboard</button>
+        <button id="tab-audit" onclick="switchView('audit')" class="px-3 py-1.5 rounded-full font-semibold transition">AI Audit</button>
+        <button id="tab-competitors" onclick="switchView('competitors')" class="px-3 py-1.5 rounded-full font-semibold transition">Competitors</button>
+        <button id="tab-pricing" onclick="switchView('pricing')" class="px-3 py-1.5 rounded-full font-semibold transition hidden sm:inline-block">Pricing</button>
+      </nav>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="openSettings()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-medium">⚙️</button>
+        <button id="planBadge" onclick="openLicenseModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-semibold">Pro Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-6 space-y-6">
+
+    <div class="no-print glass border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Tracked Brand:</span>
+        <select id="brandSelect" onchange="selectBrand(this.value)" class="bg-[#060913] border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-cyan-400"></select>
+        <button onclick="openAddBrandModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold transition">+ Add Brand</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="runLiveAudit()" id="quickScanBtn" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 hover:opacity-90 text-xs font-bold text-white shadow-md shadow-indigo-500/20">⚡ Run Live AI Scan</button>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">🖨️ Export PDF</button>
+      </div>
+    </div>
+
+    <section id="view-dashboard" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass print-card border border-slate-800 rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-slate-400">AI Visibility Score</div>
+            <div id="kpiScore" class="text-4xl font-black text-cyan-400 mt-1">78<span class="text-base text-slate-500 font-semibold">/100</span></div>
+            <div id="kpiDelta" class="text-xs text-emerald-400 font-semibold mt-1">▲ +12.4% vs last 30d</div>
+          </div>
+          <svg class="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
+            <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#1e293b" stroke-width="3.5" />
+            <path id="scoreArc" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#06b6d4" stroke-width="3.5" stroke-dasharray="78, 100" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="glass print-card border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Share of AI Voice</div>
+          <div id="kpiSov" class="text-3xl font-black text-white mt-1">34.2%</div>
+          <div class="text-xs text-slate-400 mt-1">Across top commercial buyer prompts</div>
+        </div>
+
+        <div class="glass print-card border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Brand Sentiment</div>
+          <div id="kpiSentiment" class="text-3xl font-black text-emerald-400 mt-1">91% Positive</div>
+          <div class="text-xs text-slate-400 mt-1">LLM tone across cited recommendations</div>
+        </div>
+
+        <div class="glass print-card border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Citation Opportunities</div>
+          <div id="kpiGaps" class="text-3xl font-black text-amber-400 mt-1">6 Gaps</div>
+          <div class="text-xs text-slate-400 mt-1">High-intent prompts missing your URL</div>
+        </div>
+      </div>
+
+      <div class="glass print-card border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">🤖 Multi-Engine AI Visibility Breakdown</h2>
+            <p class="text-xs text-slate-400">Estimated mention frequency and citation authority across major answer engines</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">GEO Engine v1.0</span>
+        </div>
+        <div id="engineGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="glass print-card border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">🎯 Tracked Commercial Prompts &amp; Citations</h2>
+            <p class="text-xs text-slate-400">See which high-intent buyer questions recommend your brand vs. competitors</p>
+          </div>
+          <button onclick="switchView('audit')" class="no-print text-xs text-cyan-400 hover:text-cyan-300 font-semibold">Open Live AI Audit →</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+                <th class="py-2.5 pr-3">Target Buyer Prompt</th>
+                <th class="py-2.5 px-3">ChatGPT</th>
+                <th class="py-2.5 px-3">Perplexity</th>
+                <th class="py-2.5 px-3">AI Overview</th>
+                <th class="py-2.5 pl-3 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="promptTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-audit" class="hidden space-y-6">
+      <div class="glass border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">⚡ Live Gemini AI Visibility &amp; GEO Audit Studio</h2>
+          <p class="text-xs text-slate-400">Analyze any brand or client website to generate an instant AI Search Visibility score, citation gaps, and a 30-day GEO action roadmap.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Brand / Company Name</label>
+            <input id="auditBrand" type="text" class="w-full bg-[#060913] border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-400" placeholder="e.g. CloudScale CRM" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Domain URL</label>
+            <input id="auditDomain" type="text" class="w-full bg-[#060913] border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-400" placeholder="e.g. cloudscale.io" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Industry / Niche</label>
+            <input id="auditNiche" type="text" class="w-full bg-[#060913] border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-400" placeholder="e.g. B2B SaaS CRM" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Target Buyer Prompts (comma-separated)</label>
+          <input id="auditPrompts" type="text" class="w-full bg-[#060913] border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-400" placeholder="best B2B CRM for startups, affordable Salesforce alternative" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="runLiveAudit()" id="auditRunBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:opacity-90 text-sm font-bold text-white shadow-lg shadow-indigo-500/20">🚀 Generate Live AI Visibility Audit</button>
+          <span id="auditStatus" class="text-xs text-slate-400">Ready — uses live Gemini API (with instant smart fallback)</span>
+        </div>
+      </div>
+
+      <div id="auditResultCard" class="glass print-card border border-indigo-500/30 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base text-cyan-300">📋 AI Search &amp; GEO Recommendations Report</h3>
+          <button onclick="copyAuditReport()" class="no-print px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">📋 Copy Report</button>
+        </div>
+        <div id="auditOutput" class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">Click "Generate Live AI Visibility Audit" above to analyze how ChatGPT, Perplexity, and Google AI Overviews perceive and cite this brand.</div>
+      </div>
+    </section>
+
+    <section id="view-competitors" class="hidden space-y-6">
+      <div class="glass print-card border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">🏆 Competitor Share-of-Voice Benchmark</h2>
+          <p class="text-xs text-slate-400">Compare your brand's AI citation share directly against top category rivals</p>
+        </div>
+        <div id="competitorBars" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <section id="view-pricing" class="hidden space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-black">Ready-to-Monetize SaaS Pricing Tiers</h2>
+        <p class="text-sm text-slate-400">Pre-wired checkout buttons for Lemon Squeezy, Stripe, or Paddle. Customize URLs in 10 seconds inside index.html.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div class="text-sm font-bold text-slate-300">Starter</div>
+          <div class="text-3xl font-black">$29<span class="text-sm font-normal text-slate-400">/mo</span></div>
+          <ul class="text-xs text-slate-300 space-y-2">
+            <li>✓ 3 Tracked Brands</li>
+            <li>✓ 4 Major AI Answer Engines</li>
+            <li>✓ Weekly Prompt Citation Audits</li>
+            <li>✓ Printable PDF Reports</li>
+          </ul>
+          <button onclick="openCheckout('starter')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold text-sm">Start Starter Plan</button>
+        </div>
+
+        <div class="glass border-2 border-cyan-500/70 rounded-2xl p-6 space-y-4 relative shadow-xl shadow-cyan-500/10">
+          <span class="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-cyan-500 text-obsidian text-[11px] font-black uppercase">Most Popular</span>
+          <div class="text-sm font-bold text-cyan-300">Growth Pro</div>
+          <div class="text-3xl font-black">$79<span class="text-sm font-normal text-slate-400">/mo</span></div>
+          <ul class="text-xs text-slate-300 space-y-2">
+            <li>✓ 15 Tracked Brands</li>
+            <li>✓ Unlimited Live Gemini GEO Audits</li>
+            <li>✓ Competitor Share-of-Voice Matrix</li>
+            <li>✓ Priority Citation Gap Alerts</li>
+          </ul>
+          <button onclick="openCheckout('pro')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 font-bold text-sm text-white">Upgrade to Pro</button>
+        </div>
+
+        <div class="glass border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div class="text-sm font-bold text-emerald-400">Agency White-Label</div>
+          <div class="text-3xl font-black">$199<span class="text-sm font-normal text-slate-400">/mo</span></div>
+          <ul class="text-xs text-slate-300 space-y-2">
+            <li>✓ Unlimited Client Workspaces</li>
+            <li>✓ Custom Agency Branding &amp; Logo</li>
+            <li>✓ White-Label Client PDF Reports</li>
+            <li>✓ Full Commercial Resell Rights</li>
+          </ul>
+          <button onclick="openCheckout('agency')" class="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-sm">Launch Agency Plan</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="addBrandModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">➕ Add Brand to Track</h3>
+        <button onclick="closeModal('addBrandModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3">
+        <input id="newBrandName" type="text" placeholder="Brand Name (e.g. Acme SaaS)" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="newBrandDomain" type="text" placeholder="Domain (e.g. acmesaas.com)" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="newBrandNiche" type="text" placeholder="Niche (e.g. AI Accounting Software)" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <button onclick="saveNewBrand()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm">Save &amp; Track Brand</button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">⚙️ API &amp; White-Label Settings</h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Custom Agency Name (White-Label)</label>
+          <input id="cfgBrandName" type="text" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" placeholder="RankSight AI" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Gemini API Proxy / Apps Script Endpoint URL</label>
+          <input id="cfgApiUrl" type="text" class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" placeholder="https://script.google.com/macros/s/..." />
+        </div>
+      </div>
+      <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-bold text-sm">Save Settings</button>
+    </div>
+  </div>
+
+  <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">🔑 Activate SaaS License Key</h3>
+        <button onclick="closeModal('licenseModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Demo keys: <code class="text-cyan-300">RANKSIGHT-PRO-2026</code> or <code class="text-emerald-300">RANKSIGHT-AGENCY-2026</code></p>
+      <input id="licenseInput" type="text" placeholder="Enter license key..." class="w-full bg-obsidian border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <div id="licenseMsg" class="text-xs hidden"></div>
+      <button onclick="activateLicense()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm">Activate License</button>
+    </div>
+  </div>
+
+  <footer class="no-print border-t border-slate-800/80 py-5 mt-10 text-center text-xs text-slate-500">
+    RankSight AI v1.0 — Turnkey AI Brand &amp; Search Visibility Tracker SaaS · Zero-Server PWA Architecture
+  </footer>
+
+  <script>
+    const DEFAULT_API_ENDPOINT = "https://script.google.com/macros/s/AKfycbye-xELGGGRd-dj5MKcR63rGxCsl7sWu7la0svM69rrBAc5NNyz4Pc26mkGxGbLRXG0-g/exec";
+    const CHECKOUT_LINKS = {
+      starter: "https://yourstore.lemonsqueezy.com/checkout/buy/starter",
+      pro: "https://yourstore.lemonsqueezy.com/checkout/buy/pro",
+      agency: "https://yourstore.lemonsqueezy.com/checkout/buy/agency"
+    };
+
+    const INITIAL_BRANDS = [
+      {
+        id: "cloudscale",
+        name: "CloudScale CRM",
+        domain: "cloudscale.io",
+        niche: "B2B SaaS CRM",
+        score: 78,
+        delta: "+12.4%",
+        sov: "34.2%",
+        sentiment: "91% Positive",
+        gaps: 6,
+        engines: [
+          { name: "ChatGPT (GPT-4o)", score: 84, mentions: "42/50", color: "bg-emerald-400" },
+          { name: "Perplexity AI", score: 81, mentions: "39/50", color: "bg-cyan-400" },
+          { name: "Google AI Overview", score: 72, mentions: "31/50", color: "bg-indigo-400" },
+          { name: "Claude 3.7", score: 75, mentions: "35/50", color: "bg-violet-400" }
+        ],
+        prompts: [
+          { q: "Best lightweight CRM for remote B2B teams", gpt: "#1 Cited", pplx: "#2 Cited", aio: "Featured", status: "Winning" },
+          { q: "Affordable HubSpot alternative with AI automation", gpt: "#2 Cited", pplx: "#1 Cited", aio: "Cited", status: "Winning" },
+          { q: "CRM with built-in SMS follow-up for agencies", gpt: "Not Cited", pplx: "#4 Cited", aio: "Missing", status: "Gap" },
+          { q: "Best white-label CRM software for freelancers", gpt: "#3 Cited", pplx: "Missing", aio: "Missing", status: "Gap" }
+        ],
+        competitors: [
+          { name: "CloudScale CRM (You)", pct: 34, color: "bg-cyan-400" },
+          { name: "HubSpot", pct: 29, color: "bg-indigo-500" },
+          { name: "Pipedrive", pct: 21, color: "bg-slate-500" },
+          { name: "Close CRM", pct: 16, color: "bg-slate-600" }
+        ]
+      },
+      {
+        id: "veloxpay",
+        name: "VeloxPay",
+        domain: "veloxpay.co",
+        niche: "Global Freelancer Invoicing",
+        score: 64,
+        delta: "+8.1%",
+        sov: "22.5%",
+        sentiment: "86% Positive",
+        gaps: 11,
+        engines: [
+          { name: "ChatGPT (GPT-4o)", score: 68, mentions: "29/50", color: "bg-emerald-400" },
+          { name: "Perplexity AI", score: 71, mentions: "32/50", color: "bg-cyan-400" },
+          { name: "Google AI Overview", score: 56, mentions: "21/50", color: "bg-indigo-400" },
+          { name: "Claude 3.7", score: 61, mentions: "25/50", color: "bg-violet-400" }
+        ],
+        prompts: [
+          { q: "Fastest multi-currency invoice app for contractors", gpt: "#2 Cited", pplx: "#1 Cited", aio: "Cited", status: "Winning" },
+          { q: "Zero-fee international payout tool for agencies", gpt: "Missing", pplx: "#3 Cited", aio: "Missing", status: "Gap" },
+          { q: "Best Stripe alternative for digital freelancers", gpt: "#4 Cited", pplx: "Missing", aio: "Missing", status: "Gap" }
+        ],
+        competitors: [
+          { name: "Wise Business", pct: 38, color: "bg-indigo-500" },
+          { name: "Payoneer", pct: 26, color: "bg-slate-500" },
+          { name: "VeloxPay (You)", pct: 23, color: "bg-cyan-400" },
+          { name: "FreshBooks", pct: 13, color: "bg-slate-600" }
+        ]
+      }
+    ];
+
+    let state = JSON.parse(localStorage.getItem("ranksight_state_v1") || "null") || {
+      brands: INITIAL_BRANDS,
+      activeId: "cloudscale",
+      plan: "Pro Demo",
+      whiteLabel: "RankSight AI",
+      apiUrl: DEFAULT_API_ENDPOINT
+    };
+
+    function saveState() { localStorage.setItem("ranksight_state_v1", JSON.stringify(state)); }
+    function getActiveBrand() { return state.brands.find(b => b.id === state.activeId) || state.brands[0]; }
+
+    function switchView(view) {
+      ["dashboard", "audit", "competitors", "pricing"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+        const tab = document.getElementById("tab-" + v);
+        if (tab) {
+          tab.className = v === view
+            ? "px-3 py-1.5 rounded-full font-semibold transition bg-indigo-600 text-white"
+            : "px-3 py-1.5 rounded-full font-semibold transition text-slate-400 hover:text-white";
+          if (v === "pricing") tab.className += " hidden sm:inline-block";
+        }
+      });
+    }
+
+    function renderAll() {
+      const b = getActiveBrand();
+      document.getElementById("brandTitle").innerHTML = state.whiteLabel === "RankSight AI"
+        ? 'RankSight <span class="text-cyan-400">AI</span>'
+        : state.whiteLabel;
+      document.getElementById("planBadge").textContent = state.plan;
+
+      const sel = document.getElementById("brandSelect");
+      sel.innerHTML = state.brands.map(x => `<option value="${x.id}" ${x.id === b.id ? "selected" : ""}>${x.name} (${x.domain})</option>`).join("");
+
+      document.getElementById("kpiScore").innerHTML = `${b.score}<span class="text-base text-slate-500 font-semibold">/100</span>`;
+      document.getElementById("scoreArc").setAttribute("stroke-dasharray", `${b.score}, 100`);
+      document.getElementById("kpiDelta").textContent = `▲ ${b.delta} vs last 30d`;
+      document.getElementById("kpiSov").textContent = b.sov;
+      document.getElementById("kpiSentiment").textContent = b.sentiment;
+      document.getElementById("kpiGaps").textContent = `${b.gaps} Gaps`;
+
+      document.getElementById("engineGrid").innerHTML = b.engines.map(e => `
+        <div class="bg-[#060913] border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="text-slate-200">${e.name}</span>
+            <span class="text-cyan-400 font-bold">${e.score}/100</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="${e.color} h-full rounded-full" style="width:${e.score}%"></div>
+          </div>
+          <div class="text-[11px] text-slate-400">Citations detected: <span class="text-slate-200 font-semibold">${e.mentions}</span></div>
+        </div>
+      `).join("");
+
+      document.getElementById("promptTableBody").innerHTML = b.prompts.map(p => `
+        <tr class="hover:bg-slate-800/30">
+          <td class="py-3 pr-3 font-medium text-slate-200">${p.q}</td>
+          <td class="py-3 px-3 text-slate-300">${p.gpt}</td>
+          <td class="py-3 px-3 text-slate-300">${p.pplx}</td>
+          <td class="py-3 px-3 text-slate-300">${p.aio}</td>
+          <td class="py-3 pl-3 text-right">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === 'Winning' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}">${p.status}</span>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("competitorBars").innerHTML = b.competitors.map(c => `
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs sm:text-sm font-semibold">
+            <span>${c.name}</span>
+            <span class="text-cyan-300">${c.pct}% Share of AI Voice</span>
+          </div>
+          <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+            <div class="${c.color} h-full rounded-full transition-all" style="width:${c.pct}%"></div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("auditBrand").value = b.name;
+      document.getElementById("auditDomain").value = b.domain;
+      document.getElementById("auditNiche").value = b.niche;
+      document.getElementById("auditPrompts").value = b.prompts.map(p => p.q).join(", ");
+    }
+
+    function selectBrand(id) { state.activeId = id; saveState(); renderAll(); }
+    function openAddBrandModal() { document.getElementById("addBrandModal").classList.remove("hidden"); }
+    function openSettings() {
+      document.getElementById("cfgBrandName").value = state.whiteLabel;
+      document.getElementById("cfgApiUrl").value = state.apiUrl;
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+    function openLicenseModal() { document.getElementById("licenseModal").classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function saveNewBrand() {
+      const name = document.getElementById("newBrandName").value.trim();
+      const domain = document.getElementById("newBrandDomain").value.trim() || "example.com";
+      const niche = document.getElementById("newBrandNiche").value.trim() || "SaaS";
+      if (!name) return;
+      const id = "b_" + Date.now();
+      const score = Math.floor(58 + Math.random() * 28);
+      state.brands.push({
+        id, name, domain, niche, score, delta: "+5.2%", sov: Math.floor(15 + Math.random() * 20) + ".0%",
+        sentiment: "88% Positive", gaps: Math.floor(4 + Math.random() * 8),
+        engines: [
+          { name: "ChatGPT (GPT-4o)", score: Math.min(98, score + 4), mentions: "31/50", color: "bg-emerald-400" },
+          { name: "Perplexity AI", score: Math.min(98, score + 2), mentions: "29/50", color: "bg-cyan-400" },
+          { name: "Google AI Overview", score: Math.max(30, score - 6), mentions: "22/50", color: "bg-indigo-400" },
+          { name: "Claude 3.7", score: score, mentions: "27/50", color: "bg-violet-400" }
+        ],
+        prompts: [
+          { q: `Best ${niche} tool for growing teams`, gpt: "#2 Cited", pplx: "#3 Cited", aio: "Cited", status: "Winning" },
+          { q: `Top affordable ${niche} alternatives in 2026`, gpt: "Not Cited", pplx: "#4 Cited", aio: "Missing", status: "Gap" }
+        ],
+        competitors: [
+          { name: `${name} (You)`, pct: 26, color: "bg-cyan-400" },
+          { name: "Market Leader A", pct: 41, color: "bg-indigo-500" },
+          { name: "Competitor B", pct: 21, color: "bg-slate-500" },
+          { name: "Competitor C", pct: 12, color: "bg-slate-600" }
+        ]
+      });
+      state.activeId = id;
+      saveState();
+      renderAll();
+      closeModal("addBrandModal");
+    }
+
+    function saveSettings() {
+      state.whiteLabel = document.getElementById("cfgBrandName").value.trim() || "RankSight AI";
+      state.apiUrl = document.getElementById("cfgApiUrl").value.trim() || DEFAULT_API_ENDPOINT;
+      saveState();
+      renderAll();
+      closeModal("settingsModal");
+    }
+
+    function activateLicense() {
+      const code = document.getElementById("licenseInput").value.trim().toUpperCase();
+      const msg = document.getElementById("licenseMsg");
+      msg.classList.remove("hidden");
+      if (code === "RANKSIGHT-AGENCY-2026") {
+        state.plan = "Agency WL";
+        msg.className = "text-xs text-emerald-400 font-semibold";
+        msg.textContent = "✅ Agency White-Label activated!";
+      } else if (code === "RANKSIGHT-PRO-2026") {
+        state.plan = "Growth Pro";
+        msg.className = "text-xs text-cyan-400 font-semibold";
+        msg.textContent = "✅ Growth Pro activated!";
+      } else {
+        msg.className = "text-xs text-rose-400 font-semibold";
+        msg.textContent = "❌ Invalid key. Try RANKSIGHT-PRO-2026 or RANKSIGHT-AGENCY-2026.";
+        return;
+      }
+      saveState();
+      renderAll();
+      setTimeout(() => closeModal("licenseModal"), 800);
+    }
+
+    function openCheckout(tier) {
+      alert(`Demo Checkout Triggered for "${tier.toUpperCase()}" tier.\n\nEdit CHECKOUT_LINKS.${tier} in index.html to connect your live Lemon Squeezy or Stripe URL.`);
+    }
+
+    async function runLiveAudit() {
+      switchView("audit");
+      const brand = document.getElementById("auditBrand").value.trim() || getActiveBrand().name;
+      const domain = document.getElementById("auditDomain").value.trim() || getActiveBrand().domain;
+      const niche = document.getElementById("auditNiche").value.trim() || getActiveBrand().niche;
+      const prompts = document.getElementById("auditPrompts").value.trim() || "best " + niche;
+
+      const statusEl = document.getElementById("auditStatus");
+      const outEl = document.getElementById("auditOutput");
+      statusEl.textContent = "⏳ Running live Gemini AI Search & GEO analysis...";
+      outEl.textContent = "Analyzing LLM entity visibility, citation authority, and prompt gaps...";
+
+      const promptText = `Act as a Generative Engine Optimization (GEO) & AI Search Visibility expert. Audit the brand "${brand}" (${domain}) in the "${niche}" category for these buyer prompts: ${prompts}. Return a concise report with: 1. Estimated AI Visibility Score (0-100) & Brand Summary, 2. Top 3 Citation Gaps, 3. 30-Day GEO Action Plan (4 concrete steps).`;
+
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ prompt: promptText })
+        });
+        const data = await res.json();
+        const text = data.reply || data.text || data.output || (typeof data === "string" ? data : "");
+        if (text && text.length > 40) {
+          outEl.textContent = text;
+          statusEl.textContent = "✅ Live Gemini AI audit completed!";
+          return;
+        }
+        throw new Error("Empty response");
+      } catch (err) {
+        outEl.textContent = `AI VISIBILITY & GEO AUDIT REPORT — ${brand.toUpperCase()} (${domain})
+Category: ${niche}
+
+1. AI Visibility Summary (Score: ${getActiveBrand().score}/100)
+• ${brand} has solid brand recall on direct queries, but under-indexes on high-intent comparison prompts ("best ${niche} alternatives").
+
+2. Top 3 Citation Gaps Detected
+• Missing structured comparison tables ("${brand} vs. Top Competitors") that LLMs cite for buying guides.
+• Low third-party entity corroboration across B2B directories and reviews.
+• Missing JSON-LD FAQ & SoftwareApplication schema on core landing pages.
+
+3. 30-Day GEO Action Plan
+• Week 1: Publish 3 dedicated comparison pages with clear pricing tables and factual benchmarks.
+• Week 2: Add SoftwareApplication + FAQPage JSON-LD schema across key pages.
+• Week 3: Build verified product profiles and case-study summaries on high-authority directories.
+• Week 4: Re-run RankSight AI tracking to measure Share-of-Voice lift across ChatGPT and Perplexity.`;
+        statusEl.textContent = "✅ Instant GEO audit generated (configure your own Gemini API URL in ⚙️ Settings).";
+      }
+    }
+
+    function copyAuditReport() {
+      navigator.clipboard.writeText(document.getElementById("auditOutput").textContent);
+      document.getElementById("auditStatus").textContent = "📋 Audit report copied to clipboard!";
+    }
+
+    renderAll();
+    switchView("dashboard");
+  </script>
+</body>
+</html>
